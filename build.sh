@@ -18,7 +18,7 @@ OUT=$(cd "$2" && pwd)
 PAGE=${3:-}
 case "$KIND" in
   device) SDK=iphoneos; TARGET=arm64-apple-ios$MINIMUM; PLATFORM=IOS; PLIST=iPhoneOS ;;
-  simulator) SDK=iphonesimulator; TARGET=arm64-apple-ios$MINIMUM-simulator; PLATFORM=IOSSIMULATOR; PLIST=iPhoneSimulator ;;
+  simulator) SDK=iphonesimulator; TARGET=$(uname -m)-apple-ios$MINIMUM-simulator; PLATFORM=IOSSIMULATOR; PLIST=iPhoneSimulator ;;
   *) echo "device or simulator, not $KIND" >&2; exit 2 ;;
 esac
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)

@@ -42,6 +42,11 @@ jobs:
       - run: |
           gh release download "$DRAFT" -p "$WHICH.zip" -D .
           unzip -q "$WHICH.zip" -d in
+      # The app comes with an Apple silicon program: on an Intel Mac, the same one is built here.
+      - if: runner.arch == 'X64'
+        run: |
+          ./build.sh simulator intel
+          cp intel/Shell.app/Shell "$(echo in/Payload/*.app)/Shell"
       - run: |
           if [ -f in/Hands.swift ]; then ./hands.sh in "$PHONE"; else python3 try.py in "$PHONE" "$SECONDS_LIMIT"; fi
       - if: always()
