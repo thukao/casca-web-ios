@@ -1,0 +1,62 @@
+# Packs a web app for the Mac and uses it on both kinds of Mac. It comes from a draft release and
+# everything goes back there, also what is printed: drafts are only seen by who can write here.
+name: Mac
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Name of the draft release
+        required: true
+      pack:
+        description: Pack it first (or use the one already in the draft)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  DRAFT: ${{ inputs.draft }}
+
+jobs:
+  pack:
+    if: inputs.pack
+    name: Pack
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - run: |
+          gh release download "$DRAFT" -p mac.zip
+          unzip -q mac.zip -d in
+          mkdir out
+      - run: env -u GH_TOKEN ./in/run.sh pack "$PWD/out" > out/pack.txt 2>&1
+      - if: always()
+        run: |
+          mv out/pack.txt result-mac-pack.txt
+          gh release upload "$DRAFT" result-mac-pack.txt $(ls out/app.dmg) --clobber
+
+  try:
+    needs: pack
+    if: ${{ !cancelled() && (needs.pack.result == 'success' || !inputs.pack) }}
+    name: Try
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      WHICH: result-${{ matrix.runner }}
+    steps:
+      - run: |
+          gh release download "$DRAFT" -p mac.zip -p app.dmg
+          unzip -q mac.zip -d in
+          mkdir out
+      - run: env -u GH_TOKEN ./in/run.sh try "$PWD/out" "$PWD/app.dmg" > out/log.txt 2>&1
+      - if: always()
+        run: |
+          (cd out && zip -qr "../$WHICH.zip" .)
+          gh release upload "$DRAFT" "$WHICH.zip" --clobber
