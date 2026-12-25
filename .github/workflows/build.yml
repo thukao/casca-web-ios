@@ -1,0 +1,79 @@
+# Builds Shell.app for the phone and opens it twice in the iPhone simulator with a test page.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  device:
+    name: iPhone
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./build.sh device out
+      # A tar keeps the permission to run.
+      - run: tar -C out -cf shell-device.tar Shell.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell-device
+          path: shell-device.tar
+
+  simulator:
+    name: Simulator
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: ./build.sh simulator out test
+      - run: tar -C out -cf shell-simulator.tar Shell.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shell-simulator
+          path: shell-simulator.tar
+      - name: Start an iPhone
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          print(next(x["udid"] for rt, xs in sorted(d.items(), reverse=True) if "iOS" in rt for x in xs if x["name"].startswith("iPhone")))')
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Open twice
+        run: |
+          ID=io.github.thukao.shell
+          xcrun simctl install "$UDID" out/Shell.app
+          xcrun simctl privacy "$UDID" grant photos-add "$ID"
+          xcrun simctl privacy "$UDID" grant microphone "$ID"
+          for i in 1 2; do
+            xcrun simctl launch "$UDID" "$ID"
+            f="$(xcrun simctl get_app_container "$UDID" "$ID" data)/Documents/report.json"
+            for _ in $(seq 1 90); do
+              if [ -f "$f" ] && python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1]))["done"] else 1)' "$f"; then break; fi
+              sleep 2
+            done
+            xcrun simctl io "$UDID" screenshot "screen-$i.png"
+            cp "$f" "report-$i.json" || echo '{"done": false, "results": []}' > "report-$i.json"
+            xcrun simctl terminate "$UDID" "$ID" || true
+            rm -f "$f"
+          done
+          python3 test/check.py report-1.json report-2.json
+      - name: Log
+        if: failure()
+        run: |
+          xcrun simctl spawn "$UDID" log show --last 10m --style compact --predicate 'process == "Shell"' | tail -n 200 || true
+          cat ~/Library/Logs/DiagnosticReports/Shell*.ips 2>/dev/null | head -c 6000 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test
+          path: |
+            screen-*.png
+            report-*.json
+          if-no-files-found: ignore

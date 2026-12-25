@@ -1,0 +1,7 @@
+{
+  "scheme": "shelltest",
+  "policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'",
+  "dark": "#0b0b10",
+  "light": "#fafaf7",
+  "report": true
+}
