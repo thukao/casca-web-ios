@@ -27,6 +27,7 @@ final class Screen: UIViewController, WKNavigationDelegate, WKUIDelegate {
         conf.allowsInlineMediaPlayback = true
         conf.allowsPictureInPictureMediaPlayback = false
         conf.mediaTypesRequiringUserActionForPlayback = []
+        Self.loadMediaAtOnce(conf)
         conf.preferences.javaScriptCanOpenWindowsAutomatically = false
         conf.defaultWebpagePreferences.preferredContentMode = .mobile
         conf.websiteDataStore = .default()
@@ -60,6 +61,14 @@ final class Screen: UIViewController, WKNavigationDelegate, WKUIDelegate {
         web.scrollView.panGestureRecognizer.require(toFail: edge)
 
         load()
+    }
+
+    /// The page's videos load their pictures without waiting for a tap on each: a page inside an app
+    /// has no one to surprise with a download. There is no public name for it; without it, a video
+    /// shows nothing until it is played.
+    private static func loadMediaAtOnce(_ conf: WKWebViewConfiguration) {
+        guard conf.responds(to: NSSelectorFromString("_setMediaDataLoadsAutomatically:")) else { return }
+        conf.setValue(true, forKey: "mediaDataLoadsAutomatically")
     }
 
     private func load() {
