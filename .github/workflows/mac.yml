@@ -25,7 +25,8 @@ jobs:
   pack:
     if: inputs.pack
     name: Pack
-    runs-on: macos-26
+    # Any Mac makes the file for both; this one waits less.
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - run: |
