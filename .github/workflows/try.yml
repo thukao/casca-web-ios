@@ -32,15 +32,16 @@ jobs:
       DRAFT: ${{ inputs.draft }}
       PHONE: ${{ inputs.phone }}
       SECONDS_LIMIT: ${{ inputs.seconds }}
-      ZIP: ${{ inputs.zip }}
+      # Not ZIP: the zip command reads options from there.
+      WHICH: ${{ inputs.zip }}
     steps:
       - uses: actions/checkout@v5
       - run: |
-          gh release download "$DRAFT" -p "$ZIP.zip" -D .
-          unzip -q "$ZIP.zip" -d in
+          gh release download "$DRAFT" -p "$WHICH.zip" -D .
+          unzip -q "$WHICH.zip" -d in
       - run: |
           if [ -f in/Hands.swift ]; then ./hands.sh in "$PHONE"; else python3 try.py in "$PHONE" "$SECONDS_LIMIT"; fi
       - if: always()
         run: |
-          (cd out && zip -qr "../result-$ZIP.zip" .)
-          gh release upload "$DRAFT" "result-$ZIP.zip" --clobber
+          (cd out && zip -qr "../result-$WHICH.zip" .)
+          gh release upload "$DRAFT" "result-$WHICH.zip" --clobber
