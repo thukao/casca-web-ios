@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       draft:
-        description: Name of the draft release with app.zip
+        description: Name of the draft release
         required: true
       phone:
         description: Model of the phone
@@ -14,6 +14,9 @@ on:
       seconds:
         description: How long to wait for the page
         default: '900'
+      zip:
+        description: Which zip of the draft; one with Hands.swift runs it as a UI test
+        default: app
 
 permissions:
   contents: write
@@ -29,13 +32,15 @@ jobs:
       DRAFT: ${{ inputs.draft }}
       PHONE: ${{ inputs.phone }}
       SECONDS_LIMIT: ${{ inputs.seconds }}
+      ZIP: ${{ inputs.zip }}
     steps:
       - uses: actions/checkout@v5
       - run: |
-          gh release download "$DRAFT" -p app.zip -D .
-          unzip -q app.zip -d in
-      - run: python3 try.py in "$PHONE" "$SECONDS_LIMIT"
+          gh release download "$DRAFT" -p "$ZIP.zip" -D .
+          unzip -q "$ZIP.zip" -d in
+      - run: |
+          if [ -f in/Hands.swift ]; then ./hands.sh in "$PHONE"; else python3 try.py in "$PHONE" "$SECONDS_LIMIT"; fi
       - if: always()
         run: |
-          (cd out && zip -qr ../result.zip .)
-          gh release upload "$DRAFT" result.zip --clobber
+          (cd out && zip -qr "../result-$ZIP.zip" .)
+          gh release upload "$DRAFT" "result-$ZIP.zip" --clobber

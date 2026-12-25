@@ -4,7 +4,7 @@ name: Build
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', try.py, .github/workflows/try.yml]
+    paths-ignore: ['**.md', try.py, hands.sh, .github/workflows/try.yml]
   workflow_dispatch:
 
 permissions:
