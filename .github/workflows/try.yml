@@ -1,0 +1,41 @@
+# Opens a finished app in the iPhone simulator. The app comes from a draft release and what it
+# shows goes back there: drafts are only seen by who can write to the repository.
+name: Try an app
+
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Name of the draft release with app.zip
+        required: true
+      phone:
+        description: Model of the phone
+        default: iPhone 13
+      seconds:
+        description: How long to wait for the page
+        default: '900'
+
+permissions:
+  contents: write
+
+jobs:
+  try:
+    name: Simulator
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DRAFT: ${{ inputs.draft }}
+      PHONE: ${{ inputs.phone }}
+      SECONDS_LIMIT: ${{ inputs.seconds }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          gh release download "$DRAFT" -p app.zip -D .
+          unzip -q app.zip -d in
+      - run: python3 try.py in "$PHONE" "$SECONDS_LIMIT"
+      - if: always()
+        run: |
+          (cd out && zip -qr ../result.zip .)
+          gh release upload "$DRAFT" result.zip --clobber
