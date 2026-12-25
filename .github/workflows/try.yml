@@ -17,6 +17,9 @@ on:
       zip:
         description: Which zip of the draft; one with Hands.swift runs it as a UI test
         default: app
+      runner:
+        description: The Mac (each has its own versions of iOS)
+        default: macos-26
 
 permissions:
   contents: write
@@ -24,7 +27,7 @@ permissions:
 jobs:
   try:
     name: Simulator
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
