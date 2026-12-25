@@ -28,7 +28,7 @@ jobs:
   try:
     name: Simulator
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
