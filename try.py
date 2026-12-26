@@ -36,6 +36,8 @@ def simctl(*args, **kw):
 
 def phone(model):
     runtimes = [r for r in json.loads(simctl("list", "runtimes", "-j"))["runtimes"] if r["isAvailable"] and r["platform"] == "iOS"]
+    # Some versions of iOS are made for one phone only.
+    runtimes = [r for r in runtimes if any(t["name"] == model for t in r["supportedDeviceTypes"])]
     runtime = max(runtimes, key=lambda r: [int(n) for n in r["version"].split(".")])
     return simctl("create", "try", model, runtime["identifier"])
 
