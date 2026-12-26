@@ -2,7 +2,8 @@
 
 The draft has `app.zip`: `Payload/<Name>.app` made for the simulator, and optionally `media/` with
 files for the phone's gallery. The page writes a report through the shell; when the report names a
-new `shot`, the screen is photographed and `ack/<shot>.txt` appears next to the page. Everything
+new `shot`, the screen is photographed (one called `away-...` also sends the phone to another app and
+back) and `ack/<shot>.txt` appears next to the page. Everything
 goes to `out/`; nothing about the app is printed, because the log of a public repository is public.
 
 SPDX-License-Identifier: MIT
@@ -69,6 +70,10 @@ def main(folder, model, limit):
         if name and name not in seen:
             seen.add(name)
             simctl("io", udid, "screenshot", out / f"{len(seen):02d}-{name}.png", check=False)
+            if name.startswith("away"):
+                simctl("launch", udid, "com.apple.Preferences")
+                time.sleep(5)
+                simctl("launch", udid, bundle)
             (www / "ack" / f"{name}.txt").write_text("ok")
         if report.get("done"):
             break
