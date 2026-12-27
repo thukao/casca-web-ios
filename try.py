@@ -3,7 +3,8 @@
 The draft has `app.zip`: `Payload/<Name>.app` made for the simulator, and optionally `media/` with
 files for the phone's gallery. The page writes a report through the shell; when the report names a
 new `shot`, the screen is photographed (one called `away-...` also sends the phone to another app and
-back) and `ack/<shot>.txt` appears next to the page. Everything
+back; `lost-...` ends the process that plays the page's media, as a phone short of memory does) and
+`ack/<shot>.txt` appears next to the page. Everything
 goes to `out/`; nothing about the app is printed, because the log of a public repository is public.
 
 SPDX-License-Identifier: MIT
@@ -15,6 +16,9 @@ import subprocess
 import sys
 import time
 
+MEDIA = r"com\.apple\.WebKit\.GPU|GPUExtension"
+# What the system was told about the page's sound.
+SOUND = '(subsystem == "com.apple.WebKit" OR subsystem == "com.apple.avfaudio" OR subsystem == "com.apple.coreaudio" OR subsystem == "com.apple.coremedia") AND (eventMessage CONTAINS[c] "category" OR eventMessage CONTAINS "AudioSession")'
 out = pathlib.Path("out")
 out.mkdir(exist_ok=True)
 log = (out / "log.txt").open("w", encoding="utf-8")
@@ -74,6 +78,9 @@ def main(folder, model, limit):
                 simctl("launch", udid, "com.apple.Preferences")
                 time.sleep(5)
                 simctl("launch", udid, bundle)
+            if name.startswith("lost"):
+                sh("pgrep", "-fl", MEDIA, check=False)
+                sh("pkill", "-9", "-f", MEDIA, check=False)
             (www / "ack" / f"{name}.txt").write_text("ok")
         if report.get("done"):
             break
@@ -83,6 +90,8 @@ def main(folder, model, limit):
         time.sleep(0.25)
     (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     sh("xcrun", "simctl", "spawn", udid, "log", "show", "--last", "15m", "--style", "compact", "--predicate", 'process == "Shell" AND messageType >= 16', check=False)
+    heard = subprocess.run(["xcrun", "simctl", "spawn", udid, "log", "show", "--last", "15m", "--info", "--style", "compact", "--predicate", SOUND], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    (out / "sound.txt").write_text(heard.stdout[-6_000_000:], encoding="utf-8")
     saved = pathlib.Path(simctl("getenv", udid, "HOME")) / "Media/DCIM"
     for f in saved.rglob("*"):
         log.write(f"gallery: {f.name} {f.stat().st_size if f.is_file() else ''}\n")
